@@ -1,6 +1,6 @@
 # CS Labs
 
-This solution contains five independent C# lab projects.
+This solution contains six independent C# lab projects.
 
 ## Structure
 
@@ -12,7 +12,8 @@ labs/
 ├── Lab02/
 ├── Lab03/
 ├── Lab04/
-└── Lab05/
+├── Lab05/
+└── Lab06/
 ```
 
 Shared code, if needed by more than one lab, belongs in a separate project under

@@ -1,0 +1,592 @@
+\documentclass[12pt,a4paper]{article}
+
+% The report is designed for Tectonic's XeTeX engine and Overleaf.
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\setmonofont{Liberation Mono}[Scale=MatchLowercase]
+\usepackage[english]{babel}
+\usepackage[left=2cm,right=1.5cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyvrb}
+\usepackage{fvextra}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+
+\definecolor{codebackground}{HTML}{F3F4F6}
+\definecolor{codeframe}{HTML}{D1D5DB}
+\definecolor{commentgreen}{HTML}{3F6212}
+\definecolor{keywordblue}{HTML}{1D4ED8}
+
+\titleformat{\section}
+  {\normalfont\bfseries\centering\fontsize{13}{16}\selectfont}
+  {\thesection}{0.8em}{\MakeUppercase}
+\titleformat{name=\section,numberless}
+  {\normalfont\bfseries\centering\fontsize{13}{16}\selectfont}
+  {}{0pt}{\MakeUppercase}
+\titleformat{\subsection}
+  {\normalfont\bfseries\fontsize{12}{15}\selectfont}
+  {\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{12pt}
+\titlespacing*{\subsection}{0pt}{10pt}{6pt}
+
+\lstdefinestyle{wolfram}{
+  language=Mathematica,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{keywordblue}\bfseries,
+  commentstyle=\color{commentgreen},
+  morecomment=[s]{(*}{*)},
+  morekeywords={RandomPrime,RandomInteger,PowerMod,IntegerLength,IntegerDigits,
+    IntegerString,FromDigits,StringJoin,StringLength,StringTake,StringReplacePart,
+    StringToByteArray,GCD,PrimeQ,Hash,ByteArray,BitAnd,BitOr,BitXor,BitShiftLeft,
+    BitShiftRight,Mod,While,If,Break,Do,Switch,Module,Partition,Flatten,Reverse,
+    ConstantArray,Normal,Column,CloudExport,StringRiffle},
+  backgroundcolor=\color{codebackground},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  xleftmargin=0.5cm,
+  framexleftmargin=0.4cm,
+  aboveskip=7pt,
+  belowskip=7pt
+}
+
+% \screenshot{file name without .png}{caption}
+% Shows the screenshot if it is in figures/, otherwise a placeholder with the expected name.
+\newcommand{\screenshot}[2]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{figures/#1.png}{%
+      \includegraphics[width=0.92\textwidth,height=0.55\textheight,keepaspectratio]{#1.png}%
+    }{%
+      \fbox{\parbox[c][3cm][c]{0.85\textwidth}{\centering
+        \texttt{figures/\detokenize{#1}.png}\\[4pt]\textit{screenshot not added yet}}}%
+    }
+    \caption{#2}
+    \label{fig:#1}
+  \end{figure}%
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \begin{center}
+    \IfFileExists{figures/LOGO_UTM.jpg}{%
+      \includegraphics[width=3.4cm]{figures/LOGO_UTM.jpg}\par
+      \vspace{0.25cm}
+    }{}
+
+    {\bfseries\fontsize{14}{17}\selectfont
+      MINISTRY OF EDUCATION AND RESEARCH\par
+      OF THE REPUBLIC OF MOLDOVA\par
+      Technical University of Moldova\par
+      Faculty of Computers, Informatics and Microelectronics\par
+      Department of Software Engineering and Automation\par
+    }
+
+    \vspace{0.8cm}
+    {\bfseries\fontsize{16}{19}\selectfont Daniel Moisei, FAF-241\par}
+
+    \vspace{0.8cm}
+    {\bfseries\fontsize{36}{40}\selectfont Report\par}
+    \vspace{0.25cm}
+    {\itshape\fontsize{20}{24}\selectfont Laboratory Work No. 6\par}
+    {\bfseries\itshape\fontsize{20}{24}\selectfont
+      \href{https://else.fcim.utm.md/course/section.php?id=11371}{Cryptography and Security}\par}
+
+    \vspace{0.7cm}
+    {\fontsize{20}{25}\selectfont Topic: Hash Functions and Digital Signatures\par}
+    \vspace{0.2cm}
+    {\fontsize{15}{19}\selectfont RSA (RipeMD-256) and ElGamal (RipeMD-160) Digital Signatures\par}
+  \end{center}
+
+  \vfill
+  \begin{flushright}
+    {\fontsize{15}{18}\selectfont Checked by:}\par
+    \textbf{Maia Zaica}, \textit{university assistant}
+  \end{flushright}
+
+  \vfill
+  \begin{center}
+    {\bfseries\fontsize{14}{17}\selectfont Chi\c{s}in\u{a}u -- 2026}
+  \end{center}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+The purpose of this laboratory work is to study cryptographic hash functions and digital signature schemes, and to implement signing and signature verification on the plaintext message $m$ recovered in Laboratory Work No.~2.
+
+In both tasks, the hash function index $i$ is selected according to the student's number $k$ in the group register:
+\begin{equation}
+  i = (k \bmod 24) + 1.
+\end{equation}
+For $k = 17$, we obtain $i = (17 \bmod 24) + 1 = 18$, which determines the following tasks:
+\begin{itemize}
+  \item \textbf{Task 2} -- generate RSA keys with a modulus $n$ of at least 3072 bits, compute the \textbf{RipeMD-256} digest (item 18 in the Task~2 hash list) of message $m$, convert the digest to its decimal integer representation, and perform RSA digital signature generation and verification;
+  \item \textbf{Task 3} -- using the given 2048-bit prime $p$ and generator $g = 2$, compute the \textbf{RipeMD-160} digest (item 18 in the Task~3 hash list) of message $m$, convert it to decimal, generate ElGamal keys, and perform ElGamal digital signature generation and verification.
+\end{itemize}
+
+All computations were implemented in Wolfram Language (Wolfram Cloud / Mathematica), which supports exact arbitrary-precision modular arithmetic. In addition to checking valid signatures, each verification step is also tested against a tampered version of $m$ (differing by a single character) to confirm integrity detection. Notebook screenshots are embedded in each section, and the full multi-hundred-digit numerical outputs are placed in Appendix~A.
+
+\newpage
+\section{Short Theory}
+
+\subsection{Cryptographic Hash Functions and the Hash-and-Sign Paradigm}
+
+A cryptographic hash function $H : \{0,1\}^* \to \{0,1\}^\ell$ maps an arbitrary-length message $m$ to a fixed-length digest $h = H(m)$ of $\ell$ bits. To be usable in digital signatures, $H$ must satisfy three fundamental security properties:
+\begin{itemize}
+  \item \textbf{preimage resistance (one-wayness)} -- given a digest $h$, it is computationally infeasible to find any message $m$ such that $H(m) = h$;
+  \item \textbf{second-preimage resistance} -- given a message $m_1$, it is infeasible to find $m_2 \ne m_1$ with $H(m_1) = H(m_2)$;
+  \item \textbf{collision resistance} -- it is infeasible to find any pair $m_1 \ne m_2$ such that $H(m_1) = H(m_2)$.
+\end{itemize}
+
+Signing the hash digest $h = H(m)$ rather than the raw message $m$ solves two problems at once. First, an asymmetric operation works modulo $n$ or $p$, so a long document (such as the 2537-byte plaintext from Laboratory Work No.~2, which exceeds 20\,000 bits) cannot be signed directly in a single modular exponentiation, whereas its 160-bit or 256-bit digest easily satisfies $0 < h < n$ and $0 < h < p-1$. Second, hashing destroys algebraic structure (such as multiplicative homomorphisms in textbook RSA), preventing existential forgery from combinations of previously signed messages.
+
+\subsection{The RIPEMD Family: RipeMD-160 and RipeMD-256}
+
+RIPEMD (\emph{RACE Integrity Primitives Evaluation Message Digest}) was redesigned in 1996 by Hans Dobbertin, Antoon Bosselaers, and Bart Preneel as a family of strengthened successors to MD4/MD5: \textbf{RipeMD-128}, \textbf{RipeMD-160}, and their double-width extensions \textbf{RipeMD-256} and \textbf{RipeMD-320}.
+
+Both RipeMD-160 and RipeMD-256 follow the Merkle--Damg\aa rd construction over 512-bit message blocks:
+\begin{enumerate}
+  \item \textbf{Padding.} A single \texttt{1} bit (\texttt{0x80} byte) is appended to the message, followed by zero bytes until the length in bytes is congruent to $56 \pmod{64}$ ($448 \pmod{512}$ bits). Finally, the original message bit-length is appended as a 64-bit little-endian integer.
+  \item \textbf{Dual parallel compression lines.} Each 512-bit block is split into sixteen 32-bit little-endian words $X_0,\ldots,X_{15}$ and processed simultaneously along two independent parallel lines (left and right) with distinct word permutations, bit rotations, Boolean round functions, and additive constants derived from integer square and cube roots.
+  \item \textbf{State size and combination.}
+  \begin{itemize}
+    \item \textbf{RipeMD-160} maintains five 32-bit state words (160 bits) per line across 5 rounds of 16 steps (80 steps per line) and folds both lines into five 32-bit chaining words after every block.
+    \item \textbf{RipeMD-256} extends RipeMD-128 to eight 32-bit chaining words (256 bits) across 4 rounds of 16 steps (64 steps per line). Instead of collapsing the two 128-bit lines at the end of a block, it initializes the right line with a distinct IV and swaps one pair of registers between the two lines after each round ($a \leftrightarrow a'$ after round 1, $b \leftrightarrow b'$ after round 2, $c \leftrightarrow c'$ after round 3, $d \leftrightarrow d'$ after round 4).
+  \end{itemize}
+\end{enumerate}
+
+\subsection{RSA Digital Signature}
+
+\textbf{Key generation.} Choose two distinct large secret primes $p$ and $q$ so that the modulus $n = pq$ has at least 3072 bits (two 1536-bit primes). Compute Euler's totient $\varphi(n) = (p-1)(q-1)$, choose a public exponent $e$ with $1 < e < \varphi(n)$ and $\gcd(e,\varphi(n)) = 1$, and compute the private signing exponent:
+\begin{equation}
+  d \equiv e^{-1} \pmod{\varphi(n)}.
+\end{equation}
+The public verification key is $(n, e)$ and the private signing key is $(n, d)$.
+
+\textbf{Signing.} Compute the decimal integer digest $h = H(m)$ (with $0 \le h < n$). The signer computes the signature $S$ using the private key:
+\begin{equation}
+  S = h^d \bmod n.
+\end{equation}
+
+\textbf{Verification.} Given $(m, S)$ and the public key $(n, e)$, the verifier independently hashes the received message to obtain $h = H(m)$, computes
+\begin{equation}
+  h' = S^e \bmod n,
+\end{equation}
+and accepts the signature if and only if $h' = h$. Correctness follows from Euler's theorem: $S^e \equiv (h^d)^e = h^{ed} = h^{1 + t\varphi(n)} \equiv h \pmod n$.
+
+\subsection{ElGamal Digital Signature}
+
+The ElGamal signature scheme operates in the multiplicative group $\mathbf{Z}_p^*$ modulo a large public prime $p$ with generator $g$.
+
+\textbf{Key generation.} The signer selects a random secret integer $x \in \{2,\ldots,p-2\}$ and publishes
+\begin{equation}
+  y = g^x \bmod p.
+\end{equation}
+The public key is $(p, g, y)$ and the private key is $x$.
+
+\textbf{Signing.} To sign a message with integer hash $h = H(m)$ ($0 \le h < p-1$):
+\begin{enumerate}
+  \item Choose a fresh random ephemeral key $k \in \{2,\ldots,p-2\}$ such that $\gcd(k, p-1) = 1$.
+  \item Compute the first signature component:
+  \begin{equation}
+    r = g^k \bmod p.
+  \end{equation}
+  \item Compute $k^{-1} \bmod (p-1)$ and the second signature component:
+  \begin{equation}
+    s = (h - x r)\,k^{-1} \bmod (p-1).
+  \end{equation}
+  If $s = 0$, draw a new $k$ and repeat.
+\end{enumerate}
+The digital signature on $m$ is the pair $(r, s)$. Note that $s$ is computed modulo $p-1$ because it sits in the exponent of $g$ modulo $p$ (by Fermat's little theorem, exponents work modulo $\varphi(p) = p-1$).
+
+\textbf{Verification.} Given $(m, (r, s))$ and $(p, g, y)$, the verifier checks that $0 < r < p$ and $0 < s < p-1$, computes $h = H(m)$, and verifies the congruence:
+\begin{equation}
+  y^r \cdot r^s \equiv g^h \pmod p.
+\end{equation}
+Correctness holds because $x r + k s \equiv h \pmod{p-1}$, so
+\begin{equation}
+  y^r \cdot r^s \equiv (g^x)^r (g^k)^s = g^{xr + ks} \equiv g^h \pmod p.
+\end{equation}
+Just as in ElGamal encryption, the ephemeral secret $k$ must never be reused: signing two distinct hashes $h_1, h_2$ with the same $k$ yields the same $r$ and allows an attacker to solve $(s_1 - s_2)k \equiv h_1 - h_2 \pmod{p-1}$ for $k$, and immediately recover the private key $x$.
+
+\newpage
+\section{Input Message and Variant Selection}
+
+In Laboratory Work No.~2, frequency cryptanalysis of Variant~17 recovered a five-paragraph historical text (2537 ASCII bytes) about Thomas Jefferson's wheel cipher, Charles Wheatstone, and Lyon Playfair. That exact plaintext is loaded into \texttt{messageLab2} as the message $m$ to sign in Tasks~2 and~3.
+
+With student register number $k = 17$, the formula $i = (k \bmod 24) + 1$ evaluates to $i = 18$:
+\begin{itemize}
+  \item in Task~2's list, index $18$ selects \textbf{RipeMD-256};
+  \item in Task~3's list (which prepends NTLM at position 1 and shifts the remaining entries by one), index $18$ selects \textbf{RipeMD-160}.
+\end{itemize}
+
+To test signature rejection when a signed document is altered in transit, a second string \texttt{tamperedMessage} is created by replacing only the first character of $m$ (\texttt{"H"} $\to$ \texttt{"X"}). Because the 2537-byte string literal makes Cell~1 taller than one screen, Listing~1 gives the full Cell~1 input code and Figure~\ref{fig:fig01_message_lab2} shows the lower portion of the cell together with its evaluated output.
+
+\begin{lstlisting}[style=wolfram,caption={Full input of Cell 1: variant calculation, message $m$ from Lab 2, and helper function}]
+kStudent  = 17;
+hashIndex = Mod[kStudent, 24] + 1;   (* i = (17 mod 24) + 1 = 18 *)
+
+messageLab2 = StringJoin[
+  "Had the President recommended his own system to Secretary of State James Madison, he would ",
+  "have endowed his country with a method of secret communication that would almost certainly ",
+  "have withstood any cryptanalytic attack of those days. Instead he appears to have filed and ",
+  "forgotten it. It was not rediscovered among his papers in the Library of Congress until 1922, ",
+  "coincidentally the year the U.S. Army adopted an almost identical device that had been independently ",
+  "invented. Later, other branches of the American government used the Jefferson system, generally ",
+  "slightly modified, and it often defeated the best efforts of the 20th-century cryptanalysts who tried ",
+  "to break it down! To this day the Navy uses it.\n\n",
+  "This is a remarkable longevity. So important is his system that it confers upon Jefferson the title ",
+  "of Father of American Cryptography.\n\n",
+  "Charles Wheatstone had a remarkably fertile mind. He constructed an electric telegraph before ",
+  "Morse did, invented the concertina, improved the dynamo, studied underwater telegraphy, produced ",
+  "some of the first stereoscopic drawings, published half a dozen papers on acoustics, discussed ",
+  "phonetics and hypothetical speaking machines in print, conducted numerous electrical experiments, ",
+  "and popularized a method for the extremely accurate measurement of electrical resistance now in ",
+  "frequent use and called the \"Wheatstone bridge.\" His work was highly enough regarded for him to be ",
+  "elected a fellow of the Royal Society and to be knighted. He was nominally professor of experimental ",
+  "philosophy at King's College, London, but was so excessively shy that he hardly ever actually lectured.\n\n",
+  "Another of his inventions was a cipher for secrecy in telegraphy, which, however, carries the name ",
+  "of his friend Lyon Playfair, first Baron Playfair of St. Andrews. A scientist and public figure of ",
+  "Victorian England, Playfair was at one time or another deputy speaker of the House of Commons, ",
+  "postmaster general, and president of the British Association for the Advancement of Science.\n\n",
+  "Playfair demonstrated what he called \"Wheatstone's newly-discovered symmetrical cipher\" at a dinner ",
+  "in January, 1854, given by the president of the governing council, Lord Granville. One of the guests ",
+  "was Queen Victoria's husband, Prince Albert; another was the Home Secretary and future Prime ",
+  "Minister, Lord Palmerston. Playfair explained the system to him, and, while in Dublin a few days later, ",
+  "received two short letters in the cipher from Palmerston and Granville, showing that both had readily ",
+  "mastered it."];
+
+tamperedMessage = StringReplacePart[messageLab2, "X", {1, 1}];
+
+show[x_Integer] := With[{s = IntegerString[x]},
+  If[StringLength[s] <= 36,
+    s <> "  (" <> ToString[IntegerLength[x, 2]] <> " bits)",
+    StringTake[s, 15] <> "..." <> StringTake[s, -15] <>
+    "  (" <> ToString[IntegerLength[x, 2]] <> " bits)"]];
+
+{"k" -> kStudent, "i = (k mod 24) + 1" -> hashIndex,
+ "Task 2 hash (#18)" -> "RipeMD-256", "Task 3 hash (#18)" -> "RipeMD-160",
+ "length (bytes)" -> StringLength[messageLab2],
+ "preview" -> StringTake[messageLab2, 75] <> "..."} // Column
+\end{lstlisting}
+
+\screenshot{fig01_message_lab2}{Notebook evaluation of Cell 1: variant selection ($k = 17 \Rightarrow i = 18$) and loaded 2537-byte message $m$}
+
+\newpage
+\section{Task 2. RSA Digital Signature with RipeMD-256}
+
+\subsection{Computing the RipeMD-256 Digest in Decimal}
+
+Wolfram Language provides \texttt{"RIPEMD160"} natively in \texttt{Hash[]}, whereas \texttt{RipeMD-256} is not a built-in named digest string. Therefore, Cell~2 implements the exact RipeMD-256 specification (Dobbertin, Bosselaers, Preneel) directly in Wolfram Language using 32-bit modular arithmetic, the four Boolean round functions, the left/right permutation and rotation tables, and the per-round register swaps.
+
+Before hashing $m$, the notebook self-tests \texttt{ripemd256Hex} against two official test vectors from the specification:
+\begin{itemize}
+  \item \texttt{""} $\to$ \texttt{02ba4c4e5f8ecd1877fc52d64d30e37a2d9774fb1e5d026380ae0168e3c5522d};
+  \item \texttt{"abc"} $\to$ \texttt{afbd6e228b9d8cbbcef5ca2d03e6dba10ac0bc7dcbe4680e1e42d2e975459b65}.
+\end{itemize}
+Both checks return \texttt{True}. Applying the function to the 2537-byte message $m$ and converting from base~16 to base~10 with \texttt{FromDigits[h256Hex, 16]} yields the 256-bit (77-digit) digest:
+\begin{center}
+  \texttt{h256 (hex) = 8692517b8783877f53dde458499001838a83bae16687b4f3e7eb755adc5fa4d2}\\[3pt]
+  \texttt{h256 (dec) = 60868443753414137634731868026644197237254094214040913041801652434456784381138}
+\end{center}
+Because the RipeMD-256 implementation in Cell~2 spans 70 lines, Listing~2 provides the complete input code of Cell~2 while Figure~\ref{fig:fig02_ripemd256_hash} captures its notebook output (\texttt{Out[29]}).
+
+\begin{lstlisting}[style=wolfram,caption={Full input of Cell 2: RipeMD-256 specification, test vectors, and decimal conversion}]
+mask32 = 2^32 - 1;
+not32[x_]     := BitXor[x, mask32];
+rol32[x_, s_] := BitAnd[BitOr[BitShiftLeft[x, s], BitShiftRight[x, 32 - s]], mask32];
+
+rmdF[1, x_, y_, z_] := BitXor[x, y, z];
+rmdF[2, x_, y_, z_] := BitOr[BitAnd[x, y], BitAnd[not32[x], z]];
+rmdF[3, x_, y_, z_] := BitXor[BitOr[x, not32[y]], z];
+rmdF[4, x_, y_, z_] := BitOr[BitAnd[x, z], BitAnd[y, not32[z]]];
+
+rmdRL = {
+  {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+  {7, 4, 13, 1, 10, 6, 15, 3, 12, 0, 9, 5, 2, 14, 11, 8},
+  {3, 10, 14, 4, 9, 15, 8, 1, 2, 7, 0, 6, 13, 11, 5, 12},
+  {1, 9, 11, 10, 0, 8, 12, 4, 13, 3, 7, 15, 14, 5, 6, 2}};
+rmdRR = {
+  {5, 14, 7, 0, 9, 2, 11, 4, 13, 6, 15, 8, 1, 10, 3, 12},
+  {6, 11, 3, 7, 0, 13, 5, 10, 14, 15, 8, 12, 4, 9, 1, 2},
+  {15, 5, 1, 3, 7, 14, 6, 9, 11, 8, 12, 2, 10, 0, 4, 13},
+  {8, 6, 4, 1, 3, 11, 15, 0, 5, 12, 2, 13, 9, 7, 10, 14}};
+rmdSL = {
+  {11, 14, 15, 12, 5, 8, 7, 9, 11, 13, 14, 15, 6, 7, 9, 8},
+  {7, 6, 8, 13, 11, 9, 7, 15, 7, 12, 15, 9, 11, 7, 13, 12},
+  {11, 13, 6, 7, 14, 9, 13, 15, 14, 8, 13, 6, 5, 12, 7, 5},
+  {11, 12, 14, 15, 14, 15, 9, 8, 9, 14, 5, 6, 8, 6, 5, 12}};
+rmdSR = {
+  {8, 9, 9, 11, 13, 15, 15, 5, 7, 7, 8, 11, 14, 14, 12, 6},
+  {9, 13, 15, 7, 12, 8, 9, 11, 7, 7, 12, 7, 6, 15, 13, 11},
+  {9, 7, 15, 11, 8, 6, 6, 14, 12, 13, 5, 14, 13, 13, 7, 5},
+  {15, 5, 8, 11, 14, 14, 6, 14, 6, 9, 12, 9, 12, 5, 15, 8}};
+rmdKL = {16^^00000000, 16^^5a827999, 16^^6ed9eba1, 16^^8f1bbcdc};
+rmdKR = {16^^50a28be6, 16^^5c4dd124, 16^^6d703ef3, 16^^00000000};
+
+ripemd256Hex[str_String] := Module[
+  {bytes, bitLen, padZeros, lenBytes, padded, blocks, h, a, b, c, d, aa, bb, cc, dd, x, t, tp, outBytes},
+  bytes    = Normal[StringToByteArray[str]];
+  bitLen   = 8*Length[bytes];
+  padZeros = Mod[55 - Length[bytes], 64];                      (* pad with 0x80 then 0x00 to 56 mod 64 *)
+  lenBytes = Reverse[IntegerDigits[bitLen, 256, 8]];           (* 64-bit little-endian bit length      *)
+  padded   = Join[bytes, {128}, ConstantArray[0, padZeros], lenBytes];
+  blocks   = Partition[padded, 64];
+
+  h = {16^^67452301, 16^^efcdab89, 16^^98badcfe, 16^^10325476,
+       16^^76543210, 16^^fedcba98, 16^^89abcdef, 16^^01234567};
+  Do[
+    x = FromDigits[Reverse[#], 256] & /@ Partition[blk, 4];    (* sixteen 32-bit little-endian words *)
+    {a, b, c, d, aa, bb, cc, dd} = h;
+    Do[
+      Do[
+        t  = rol32[BitAnd[a  + rmdF[rnd, b, c, d]     + x[[rmdRL[[rnd, j]] + 1]] + rmdKL[[rnd]], mask32], rmdSL[[rnd, j]]];
+        {a, d, c, b} = {d, c, b, t};
+        tp = rol32[BitAnd[aa + rmdF[5 - rnd, bb, cc, dd] + x[[rmdRR[[rnd, j]] + 1]] + rmdKR[[rnd]], mask32], rmdSR[[rnd, j]]];
+        {aa, dd, cc, bb} = {dd, cc, bb, tp};
+      , {j, 1, 16}];
+      Switch[rnd, 1, {a, aa} = {aa, a}, 2, {b, bb} = {bb, b},
+                  3, {c, cc} = {cc, c}, 4, {d, dd} = {dd, d}];
+    , {rnd, 1, 4}];
+    h = BitAnd[h + {a, b, c, d, aa, bb, cc, dd}, mask32];
+  , {blk, blocks}];
+  outBytes = Flatten[Reverse[IntegerDigits[#, 256, 4]] & /@ h];
+  StringJoin[IntegerString[#, 16, 2] & /@ outBytes]
+];
+
+h256Hex      = ripemd256Hex[messageLab2];
+h256Dec      = FromDigits[h256Hex, 16];                        (* decimal integer representation of hash *)
+h256Tampered = FromDigits[ripemd256Hex[tamperedMessage], 16];
+{"test \"\" ok"    -> (ripemd256Hex[""] == "02ba4c4e5f8ecd1877fc52d64d30e37a2d9774fb1e5d026380ae0168e3c5522d"),
+ "test \"abc\" ok" -> (ripemd256Hex["abc"] == "afbd6e228b9d8cbbcef5ca2d03e6dba10ac0bc7dcbe4680e1e42d2e975459b65"),
+ "RipeMD-256 (hex)" -> h256Hex,
+ "RipeMD-256 (dec)" -> h256Dec,
+ "hash bits"        -> IntegerLength[h256Dec, 2]} // Column
+\end{lstlisting}
+
+\screenshot{fig02_ripemd256_hash}{Notebook output of Cell 2: RipeMD-256 test-vector verification and decimal digest of message $m$}
+
+\subsection{3072-Bit RSA Key Generation}
+
+Task~2 requires the RSA modulus $n$ to be at least 3072 bits long.
+\begin{enumerate}
+  \item The public exponent is chosen as the Fermat prime $e = 65537 = 2^{16} + 1$, making signature verification very fast (only 17 modular multiplications).
+  \item Two random secret primes $p$ and $q$ are drawn from $[2^{1535}, 2^{1536}-1]$ using \texttt{RandomPrime}, so each prime has 1536 bits.
+  \item Their product $n = pq$ and totient $\varphi(n) = (p-1)(q-1)$ are computed inside a loop that enforces $p \ne q$, $\mathrm{bits}(n) \ge 3072$, and $\gcd(e, \varphi(n)) = 1$.
+  \item The private signing key $d = e^{-1} \bmod \varphi(n)$ is computed with \texttt{PowerMod[rsaE, -1, rsaPhi]}.
+\end{enumerate}
+
+\begin{lstlisting}[style=wolfram,caption={3072-bit RSA key generation (cell 3)}]
+rsaE = 65537;                                                  (* public exponent (Fermat prime F4) *)
+While[True,
+  rsaP   = RandomPrime[{2^1535, 2^1536 - 1}];                  (* secret 1536-bit prime p *)
+  rsaQ   = RandomPrime[{2^1535, 2^1536 - 1}];                  (* secret 1536-bit prime q *)
+  rsaN   = rsaP*rsaQ;                                          (* modulus n = p q *)
+  rsaPhi = (rsaP - 1)*(rsaQ - 1);                              (* Euler's totient phi(n) *)
+  If[rsaP != rsaQ && IntegerLength[rsaN, 2] >= 3072 && GCD[rsaE, rsaPhi] == 1, Break[]]
+];
+rsaD = PowerMod[rsaE, -1, rsaPhi];                             (* private exponent d = e^-1 mod phi(n) *)
+{"p" -> show[rsaP], "q" -> show[rsaQ], "n" -> show[rsaN], "d" -> show[rsaD],
+ "bits(n) >= 3072" -> (IntegerLength[rsaN, 2] >= 3072),
+ "gcd(e, phi)" -> GCD[rsaE, rsaPhi], "e*d mod phi" -> Mod[rsaE*rsaD, rsaPhi]} // Column
+\end{lstlisting}
+
+In the generated run (Figure~\ref{fig:fig03_rsa_keygen}), the primes $p$ and $q$ each have 1536 bits, the modulus $n$ has 3072 bits (\texttt{381512119361823...904142651866401}), $d$ has 3070 bits, and both $\gcd(e,\varphi(n)) = 1$ and $ed \bmod \varphi(n) = 1$ hold.
+
+\screenshot{fig03_rsa_keygen}{RSA 3072-bit key generation and verification of key properties}
+
+\subsection{RSA Signing and Signature Verification}
+
+\begin{enumerate}
+  \item Because $h_{256}$ has 256 bits and $n$ has 3072 bits, the condition $0 < h_{256} < n$ is satisfied.
+  \item \textbf{Signing:} using the private exponent $d$, the signature is $S = h_{256}^d \bmod n$, obtaining a 3071-bit integer (\texttt{202875150152516...251632356875667}, 925 decimal digits).
+  \item \textbf{Verification:} anyone holding the public key $(n, e)$ computes $h' = S^e \bmod n$ and checks $h' = H(m)$. In Figure~\ref{fig:fig04_rsa_sign_verify}, $h'$ recovers the exact 77-digit decimal digest $h_{256}$ (\texttt{608684437534141...} \texttt{4456784381138}), so \texttt{h' == h} evaluates to \texttt{True}.
+  \item \textbf{Tamper check:} comparing $h'$ against the digest of \texttt{tamperedMessage} evaluates to \texttt{False}, confirming that changing a single byte invalidates the RSA signature.
+\end{enumerate}
+
+\begin{lstlisting}[style=wolfram,caption={RSA signing and verification (cell 4)}]
+rsaSig       = PowerMod[h256Dec, rsaD, rsaN];                  (* signature S = h^d mod n *)
+rsaRecovered = PowerMod[rsaSig, rsaE, rsaN];                   (* verifier computes h' = S^e mod n *)
+{"0 < h < n"              -> (0 < h256Dec < rsaN),
+ "signature S"            -> show[rsaSig],
+ "recovered h' = S^e"     -> rsaRecovered,
+ "valid (h' == h)"        -> (rsaRecovered == h256Dec),
+ "tampered msg valid?"    -> (rsaRecovered == h256Tampered)} // Column
+\end{lstlisting}
+
+\screenshot{fig04_rsa_sign_verify}{RSA digital signature generation, verification, and tamper detection}
+
+\newpage
+\section{Task 3. ElGamal Digital Signature with RipeMD-160}
+
+\subsection{Computing the RipeMD-160 Digest in Decimal}
+
+For Task~3, index $i = 18$ corresponds to \textbf{RipeMD-160}. Wolfram Language computes this directly via \texttt{Hash[messageLab2, "RIPEMD160", "HexString"]}. After verifying the standard \texttt{"abc"} vector (\texttt{8eb208f7e05d987a9b044a8e98c6b087f15a0bfc}), the hexadecimal output is converted to decimal with \texttt{FromDigits[h160Hex, 16]} (which also equals \texttt{Hash[messageLab2, "RIPEMD160"]}):
+\begin{center}
+  \texttt{h160 (hex) = 0c0c007a983e19e245f7913ba2077a97c472ef15}\\[3pt]
+  \texttt{h160 (dec) = 68775539909082308874983645392689087264222015253}
+\end{center}
+This is a 156-bit integer (47 decimal digits; the leading hex byte \texttt{0c} has four leading zero bits).
+
+\begin{lstlisting}[style=wolfram,caption={RipeMD-160 digest and conversion to decimal (cell 5)}]
+h160Hex      = Hash[messageLab2, "RIPEMD160", "HexString"];
+h160Dec      = FromDigits[h160Hex, 16];                        (* decimal integer representation *)
+h160Tampered = FromDigits[Hash[tamperedMessage, "RIPEMD160", "HexString"], 16];
+{"test \"abc\" ok"     -> (Hash["abc", "RIPEMD160", "HexString"] == "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc"),
+ "RipeMD-160 (hex)"    -> h160Hex,
+ "RipeMD-160 (dec)"    -> h160Dec,
+ "FromDigits == Hash"  -> (h160Dec == Hash[messageLab2, "RIPEMD160"]),
+ "hash bits"           -> IntegerLength[h160Dec, 2]} // Column
+\end{lstlisting}
+
+\screenshot{fig05_ripemd160_hash}{RipeMD-160 digest of message $m$ in hexadecimal and decimal form}
+
+\subsection{Domain Parameters and Key Generation}
+
+The assignment specifies the 2048-bit safe prime $p$ (RFC~7919 \texttt{ffdhe2048}, 617 decimal digits, listed in full in Appendix~A) and the generator $g = 2$. Note that although the handout bullet mentions ``sarcina 2'', RSA in Task~2 uses a 3072-bit composite modulus $n = pq$, whereas $(p, g)$ are the domain parameters expressly referenced in Task~3's prompt (\textit{``aplic\^and semn\u{a}tura ElGamal ($p$ \c{s}i generatorul sunt da\c{t}i mai jos)''}).
+
+The notebook verifies that $p$ is prime and 2048 bits long, chooses a random secret key $x \in \{2,\ldots,p-2\}$ (\texttt{876373291823911...360200050886508}, 2047 bits), and computes the public key $y = g^x \bmod p$ (\texttt{639730866408112...886496249296903}, 2046 bits).
+
+\begin{lstlisting}[style=wolfram,caption={ElGamal parameters and key generation (cell 6)}]
+p = FromDigits[StringJoin[
+  "3231700607131100730015351347782516336248805713348907517458843413926980",
+  "6834136210002792056362640164685458556357935330816928829023080573472625",
+  "2735547424612457410262025279165729728627063003252634282131457669314142",
+  "2365422094111134862999165747826803423055308634905063555771221918789033",
+  "2729569696129743856241741236237225197346402691855797767976823014625397",
+  "9330580152268587307611975324364674758554607150438968449403661304976978",
+  "1285429595865959756705128385213278446852292550456827287911372009893187",
+  "3959143374175837826000278034973198552060607533234122603254684088120031",
+  "105907484281003994966956119696956248629032338072839127039"]];
+g = 2;
+elgX = RandomInteger[{2, p - 2}];                              (* secret signing key x, 1 < x < p - 1 *)
+elgY = PowerMod[g, elgX, p];                                   (* public verification key y = g^x mod p *)
+{"bits(p)" -> IntegerLength[p, 2], "PrimeQ[p]" -> PrimeQ[p], "g" -> g,
+ "private key x" -> show[elgX], "public key y" -> show[elgY]} // Column
+\end{lstlisting}
+
+\screenshot{fig06_elgamal_keygen}{ElGamal 2048-bit parameters and key generation}
+
+\subsection{ElGamal Signing and Signature Verification}
+
+\begin{enumerate}
+  \item A random ephemeral integer $k \in \{2,\ldots,p-2\}$ is generated until $\gcd(k, p-1) = 1$, guaranteeing that $k$ has a multiplicative inverse modulo $p-1$. Because $p = 2q + 1$ is a safe prime, $p - 1 = 2q$, so $\gcd(k, p-1) = 1$ simply requires $k$ to be odd and not equal to $q$.
+  \item The first signature element is $r = g^k \bmod p$.
+  \item The inverse $k^{-1} \bmod (p-1)$ is computed with \texttt{PowerMod[elgK, -1, p - 1]}, and the second signature element is $s = (h_{160} - x r)\,k^{-1} \bmod (p-1)$, checking $s \ne 0$.
+  \item \textbf{Verification:} the verifier checks the range bounds $0 < r < p$ and $0 < s < p-1$, computes $\mathrm{LHS} = y^r \cdot r^s \bmod p$ and $\mathrm{RHS} = g^h \bmod p$ (for $h = h_{160}$), and confirms in Figure~\ref{fig:fig07_elgamal_sign_verify} that both sides equal \texttt{840456728094614...797117094550989} (2047 bits), returning \texttt{True}.
+  \item \textbf{Tamper check:} replacing $h_{160}$ by the RipeMD-160 digest $h'$ of \texttt{tamperedMessage} produces $g^{h'} \bmod p \ne \mathrm{LHS}$, so verification returns \texttt{False}.
+\end{enumerate}
+
+\begin{lstlisting}[style=wolfram,caption={ElGamal signature generation and verification (cell 7)}]
+While[True,
+  elgK = RandomInteger[{2, p - 2}];                            (* ephemeral secret k coprime to p - 1 *)
+  If[GCD[elgK, p - 1] == 1,
+    elgR    = PowerMod[g, elgK, p];                            (* r = g^k mod p *)
+    elgKInv = PowerMod[elgK, -1, p - 1];                       (* k^-1 mod (p - 1) *)
+    elgS    = Mod[(h160Dec - elgX*elgR)*elgKInv, p - 1];       (* s = (h - x*r)*k^-1 mod (p - 1) *)
+    If[elgS != 0, Break[]]                                     (* standard requirement: s != 0 *)
+  ]
+];
+lhsVerify   = Mod[PowerMod[elgY, elgR, p]*PowerMod[elgR, elgS, p], p];
+rhsVerify   = PowerMod[g, h160Dec, p];
+rhsTampered = PowerMod[g, h160Tampered, p];
+rangeValid  = (0 < elgR < p) && (0 < elgS < p - 1);
+{"gcd(k, p - 1)"       -> GCD[elgK, p - 1],
+ "0 < h < p - 1"       -> (0 < h160Dec < p - 1),
+ "r = g^k mod p"       -> show[elgR],
+ "s"                   -> show[elgS],
+ "lhs = y^r r^s mod p" -> show[lhsVerify],
+ "rhs = g^h mod p"     -> show[rhsVerify],
+ "valid signature?"    -> (rangeValid && lhsVerify == rhsVerify),
+ "tampered msg valid?" -> (rangeValid && lhsVerify == rhsTampered)} // Column
+\end{lstlisting}
+
+\screenshot{fig07_elgamal_sign_verify}{ElGamal signature $(r, s)$ generation, verification $y^r r^s \equiv g^h \pmod p$, and tamper test}
+
+\newpage
+\section{Results}
+
+\begin{table}[H]
+  \centering
+  \caption{Summary of computations and verification checks in the notebook}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}}
+    \toprule
+    \textbf{Stage} & \textbf{Check / Property} & \textbf{Result} \\
+    \midrule
+    Variant ($k = 17$) & $i = (17 \bmod 24) + 1$ & $18$ \\
+    Message $m$ & Plaintext from Lab~2 (Variant 17) & 2537 bytes \\
+    Task 2 Hash & RipeMD-256 official test vectors (\texttt{""}, \texttt{"abc"}) & True, True \\
+                & RipeMD-256 digest of $m$ & 256 bits (77 digits) \\
+    Task 2 RSA  & Modulus $n$ bit length ($\ge 3072$) & 3072 bits \\
+                & $\gcd(e, \varphi(n))$, \ $ed \bmod \varphi(n)$ & 1, \ 1 \\
+                & Valid message check: $S^e \bmod n = h_{256}$ & True \\
+                & Tampered message check: $S^e \bmod n = \tilde{h}_{256}$ & False \\
+    Task 3 Hash & RipeMD-160 official test vector (\texttt{"abc"}) & True \\
+                & RipeMD-160 digest of $m$ & 156 bits (47 digits) \\
+    Task 3 ElGamal & Prime $p$ bit length and primality & 2048 bits, True \\
+                   & Ephemeral key condition $\gcd(k, p-1)$ & 1 \\
+                   & Range check $0 < r < p$ and $0 < s < p-1$ & True \\
+                   & Valid message check: $y^r r^s \equiv g^h \pmod p$ & True \\
+                   & Tampered message check: $y^r r^s \equiv g^{\tilde{h}} \pmod p$ & False \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusions}
+
+This laboratory work demonstrated how cryptographic hash functions and asymmetric primitives combine to provide message integrity, data-origin authentication, and non-repudiation. Using student order number $k = 17$, the formula $i = (k \bmod 24) + 1 = 18$ selected RipeMD-256 for Task~2 and RipeMD-160 for Task~3. Both hash functions compressed the 2537-byte plaintext recovered in Laboratory Work No.~2 into compact fixed-size integers ($h_{256}$ of 256 bits and $h_{160}$ of 156 significant bits), allowing the entire document to be signed with a single modular operation.
+
+In Task~2, RipeMD-256 was implemented from its dual-line specification, verified against standard test vectors, and signed under a 3072-bit RSA key pair built from two 1536-bit random primes. RSA signatures are deterministic and compact (one 3072-bit integer $S$), with very fast verification thanks to the sparse public exponent $e = 65537$.
+
+In Task~3, RipeMD-160 was computed with Wolfram's built-in \texttt{Hash} function and signed using the ElGamal signature scheme over the 2048-bit safe prime $p$ with generator $g = 2$. Unlike RSA, ElGamal signing is probabilistic: because a fresh ephemeral secret $k$ coprime to $p-1$ is chosen every time, signing the exact same message twice yields completely different pairs $(r, s)$, each of two 2048-bit integers, while any reuse of $k$ would leak the private signing key $x$. In both schemes, modifying just one character of the 2537-byte plaintext completely changed the hash digest due to the avalanche effect and caused signature verification to fail immediately.
+
+\section{Source Code}
+
+The complete Wolfram Language notebook script, organized into commented cells matching each figure in this report, is available in the course repository:
+
+\begin{center}
+  \url{https://github.com/Moisei-D/CS-Labs/tree/main/labs/Lab06}
+\end{center}
+
+\newpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Complete Numerical Values}
+
+The values below were exported from Cell~8 of the Wolfram notebook. Long integers are wrapped across lines.
+
+\IfFileExists{wolfram_output.txt}{%
+  \VerbatimInput[fontsize=\scriptsize,breaklines=true,breakanywhere=true,frame=single,rulecolor=\color{codeframe}]{wolfram_output.txt}%
+}{%
+  \begin{center}\fbox{\parbox{0.85\textwidth}{\centering
+    \texttt{wolfram\_output.txt}\\[4pt]\textit{paste the output of cell 8 into this file}}}\end{center}%
+}
+
+\end{document}
